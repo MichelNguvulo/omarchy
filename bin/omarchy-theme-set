@@ -316,6 +316,13 @@ stage_installed_colors_from_alacritty() {
 # Copies a directory without ever following a symlink: in an installed theme one
 # points wherever the theme author chose, which is how a preview.png becomes a
 # copy of any file the session can read.
+#
+# The deny list applies at every depth, not just the top. Every consumer today
+# reads a top-level name -- the hyprland module, the four terminal includes,
+# vscode.json -- so a nested copy is inert. Holding the list at the top alone
+# would make that inertness a property of the consumers rather than of staging,
+# and one recursive glob added later would turn every staged `assets/` payload
+# into code.
 stage_installed_dir() {
   local source="$1"
   local dest="$2"
@@ -324,17 +331,7 @@ stage_installed_dir() {
   mkdir -p "$dest"
 
   for entry in "$source"/*; do
-    [[ -e $entry && ! -L $entry ]] || continue
-    name=${entry##*/}
-
-    if [[ -d $entry ]]; then
-      stage_installed_dir "$entry" "$dest/$name"
-    else
-      cp "$entry" "$dest/$name"
-    fi
-  done
-}
-
+    [[ -e $entry
 # `omarchy theme install` clones into ~/.config/omarchy/themes, so a .git
 # directory there means the contents came from a stranger and are held to the
 # list above. A directory the user wrote themselves, and a symlink to their own
